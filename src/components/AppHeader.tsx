@@ -19,7 +19,7 @@ export function AppHeader({ onClear, onExportPng, onExportSvg }: AppHeaderProps)
       <div className="flex flex-wrap items-center gap-2">
         <button
           aria-label="Clear canvas"
-          className="inline-flex size-10 items-center justify-center rounded-md border border-neutral-300 bg-white text-sm font-medium transition hover:bg-neutral-100 sm:w-auto sm:px-3"
+          className="inline-flex size-10 items-center justify-center gap-2 rounded-md border border-neutral-300 bg-white text-sm font-medium transition hover:bg-neutral-100 sm:w-auto sm:px-3"
           onClick={onClear}
           title="Clear"
           type="button"
@@ -29,7 +29,7 @@ export function AppHeader({ onClear, onExportPng, onExportSvg }: AppHeaderProps)
         </button>
         <button
           aria-label="Export SVG"
-          className="inline-flex size-10 items-center justify-center rounded-md bg-neutral-950 text-sm font-medium text-white transition hover:bg-neutral-800 sm:w-auto sm:px-3"
+          className="inline-flex size-10 items-center justify-center gap-2 rounded-md bg-neutral-950 text-sm font-medium text-white transition hover:bg-neutral-800 sm:w-auto sm:px-3"
           onClick={onExportSvg}
           title="SVG"
           type="button"
@@ -39,7 +39,7 @@ export function AppHeader({ onClear, onExportPng, onExportSvg }: AppHeaderProps)
         </button>
         <button
           aria-label="Export PNG"
-          className="inline-flex size-10 items-center justify-center rounded-md bg-teal-600 text-sm font-medium text-white transition hover:bg-teal-700 sm:w-auto sm:px-3"
+          className="inline-flex size-10 items-center justify-center gap-2 rounded-md bg-teal-600 text-sm font-medium text-white transition hover:bg-teal-700 sm:w-auto sm:px-3"
           onClick={onExportPng}
           title="PNG"
           type="button"
