@@ -11,6 +11,13 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
+html,
+body,
+#root {
+  background: #ffffff;
+  min-height: 100%;
+}
+
 body {
   margin: 0;
 }
