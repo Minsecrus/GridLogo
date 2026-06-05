@@ -76,14 +76,12 @@ export function GestureIcon({ disabled = false, kind, label }: GestureIconProps)
   return (
     <div
       aria-label={label}
-      className={`grid size-12 place-items-center rounded-md border border-neutral-300 bg-white transition ${
-        disabled ? 'opacity-35' : 'hover:border-neutral-500'
-      }`}
+      className={`gesture-tile ${disabled ? 'is-disabled' : ''}`}
       role="img"
       title={label}
     >
       <div className="relative grid size-9 place-items-center">
-        <svg aria-hidden="true" className="absolute inset-0 size-9 text-neutral-950" viewBox="0 0 48 48">
+        <svg aria-hidden="true" className="absolute inset-0 size-9" viewBox="0 0 48 48">
           <defs>
             <marker id={markerId} markerHeight="6" markerWidth="6" orient="auto" refX="5" refY="3">
               <path d="M 0 0 L 6 3 L 0 6 Z" fill="currentColor" />

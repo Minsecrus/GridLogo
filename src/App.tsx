@@ -7,6 +7,7 @@ import {
   useState,
 } from "react";
 import { AppHeader } from "./components/AppHeader";
+import { ColorPanel } from "./components/ColorPanel";
 import { ControlPanel } from "./components/ControlPanel";
 import { InspectorPanel } from "./components/InspectorPanel";
 import { LogoCanvas } from "./components/LogoCanvas";
@@ -14,7 +15,7 @@ import { DEFAULT_GRID_SIZE, PALETTE } from "./lib/constants";
 import { createSvgMarkup, exportPng, exportSvg } from "./lib/exportLogo";
 import { detectFillKind, getCellFromPoint } from "./lib/gridGeometry";
 import { clearCell, clearGrid, upsertFill } from "./lib/gridState";
-import type { CellMap, Fill, FillKind, PointerStart, RenderMode } from "./types/grid";
+import type { CellMap, Fill, FillKind, PaintMode, PointerStart, RenderMode, ThemeMode } from "./types/grid";
 
 const STORAGE_KEY = "gridlogo-state";
 const fillKinds: FillKind[] = [
@@ -31,7 +32,11 @@ const fillKinds: FillKind[] = [
 
 type StoredGridState = {
   cells: CellMap;
+  customColors?: string[];
   gridSize: number;
+  mode?: RenderMode;
+  paintMode?: PaintMode;
+  theme?: ThemeMode;
 };
 
 function isFill(value: unknown): value is Fill {
@@ -58,15 +63,19 @@ function isCellMap(value: unknown): value is CellMap {
   );
 }
 
+function isColorList(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((color) => typeof color === "string");
+}
+
 function loadStoredGridState(): StoredGridState {
   if (typeof window === "undefined") {
-    return { cells: {}, gridSize: DEFAULT_GRID_SIZE };
+    return { cells: {}, customColors: [], gridSize: DEFAULT_GRID_SIZE, mode: "raw", paintMode: "filled", theme: "light" };
   }
 
   const storedValue = window.localStorage.getItem(STORAGE_KEY);
 
   if (!storedValue) {
-    return { cells: {}, gridSize: DEFAULT_GRID_SIZE };
+    return { cells: {}, customColors: [], gridSize: DEFAULT_GRID_SIZE, mode: "raw", paintMode: "filled", theme: "light" };
   }
 
   try {
@@ -78,29 +87,36 @@ function loadStoredGridState(): StoredGridState {
 
     return {
       cells: isCellMap(parsedValue.cells) ? parsedValue.cells : {},
+      customColors: isColorList(parsedValue.customColors) ? parsedValue.customColors : [],
       gridSize,
+      mode: parsedValue.mode === "rounded" || parsedValue.mode === "raw" ? parsedValue.mode : "raw",
+      paintMode: parsedValue.paintMode === "outline" || parsedValue.paintMode === "filled" ? parsedValue.paintMode : "filled",
+      theme: parsedValue.theme === "dark" || parsedValue.theme === "light" ? parsedValue.theme : "light",
     };
   } catch {
-    return { cells: {}, gridSize: DEFAULT_GRID_SIZE };
+    return { cells: {}, customColors: [], gridSize: DEFAULT_GRID_SIZE, mode: "raw", paintMode: "filled", theme: "light" };
   }
 }
 
 function App() {
   const [storedGridState] = useState(loadStoredGridState);
+  const [customColors, setCustomColors] = useState<string[]>(storedGridState.customColors ?? []);
   const [gridSize, setGridSize] = useState(storedGridState.gridSize);
   const [selectedColor, setSelectedColor] = useState(PALETTE[0]);
-  const [mode, setMode] = useState<RenderMode>("raw");
+  const [mode, setMode] = useState<RenderMode>(storedGridState.mode ?? "raw");
+  const [paintMode, setPaintMode] = useState<PaintMode>(storedGridState.paintMode ?? "filled");
+  const [theme, setTheme] = useState<ThemeMode>(storedGridState.theme ?? "light");
   const [cells, setCells] = useState<CellMap>(storedGridState.cells);
   const pointerStart = useRef<PointerStart | null>(null);
   const usedCellCount = useMemo(() => Object.keys(cells).length, [cells]);
   const svgMarkup = useMemo(
-    () => createSvgMarkup(cells, gridSize, mode),
-    [cells, gridSize, mode],
+    () => createSvgMarkup(cells, gridSize, mode, paintMode),
+    [cells, gridSize, mode, paintMode],
   );
 
   useEffect(() => {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ cells, gridSize }));
-  }, [cells, gridSize]);
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ cells, customColors, gridSize, mode, paintMode, theme }));
+  }, [cells, customColors, gridSize, mode, paintMode, theme]);
 
   function handlePointerDown(event: PointerEvent<SVGSVGElement>) {
     if (event.button !== 0) {
@@ -146,6 +162,22 @@ function App() {
     setGridSize(nextSize);
   }
 
+  function handleCustomColorAdd(color: string) {
+    setCustomColors((currentColors) =>
+      currentColors.includes(color) || PALETTE.includes(color)
+        ? currentColors
+        : [...currentColors, color],
+    );
+    setSelectedColor(color);
+  }
+
+  function handleCustomColorRemove(color: string) {
+    setCustomColors((currentColors) => currentColors.filter((customColor) => customColor !== color));
+    if (selectedColor === color) {
+      setSelectedColor(PALETTE[0]);
+    }
+  }
+
   function handleContextMenu(event: MouseEvent<SVGSVGElement>) {
     event.preventDefault();
     pointerStart.current = null;
@@ -161,28 +193,44 @@ function App() {
   }
 
   return (
-    <main className="min-h-screen bg-white text-neutral-950">
-      <div className="mx-auto flex min-h-screen w-full max-w-7xl flex-col px-5 py-5">
+    <main className="app-shell" data-mode={mode} data-paint={paintMode} data-theme={theme}>
+      <div className="workspace">
+        <ControlPanel
+          gridSize={gridSize}
+          mode={mode}
+          onGridSizeChange={handleGridSizeChange}
+          onModeChange={setMode}
+          onPaintModeChange={setPaintMode}
+          paintMode={paintMode}
+        />
+
+        <ColorPanel
+          customColors={customColors}
+          onCustomColorAdd={handleCustomColorAdd}
+          onCustomColorRemove={handleCustomColorRemove}
+          onColorChange={setSelectedColor}
+          onThemeChange={setTheme}
+          selectedColor={selectedColor}
+          theme={theme}
+        />
+
         <AppHeader
+          mode={mode}
           onClear={() => setCells(clearGrid())}
           onExportPng={() => void exportPng(svgMarkup)}
           onExportSvg={() => exportSvg(svgMarkup)}
+          paintMode={paintMode}
+          theme={theme}
+          onThemeChange={setTheme}
+          usedCellCount={usedCellCount}
         />
 
-        <section className="grid flex-1 grid-cols-1 gap-5 py-5 lg:grid-cols-[260px_minmax(0,1fr)_260px]">
-          <ControlPanel
-            gridSize={gridSize}
-            mode={mode}
-            onColorChange={setSelectedColor}
-            onGridSizeChange={handleGridSizeChange}
-            onModeChange={setMode}
-            selectedColor={selectedColor}
-          />
-
+        <section className="canvas-zone">
           <LogoCanvas
             cells={cells}
             gridSize={gridSize}
             mode={mode}
+            paintMode={paintMode}
             onContextMenu={handleContextMenu}
             onPointerDown={handlePointerDown}
             onPointerLeave={() => {
@@ -190,13 +238,9 @@ function App() {
             }}
             onPointerUp={handlePointerUp}
           />
-
-          <InspectorPanel
-            mode={mode}
-            selectedColor={selectedColor}
-            usedCellCount={usedCellCount}
-          />
         </section>
+
+        <InspectorPanel mode={mode} />
       </div>
     </main>
   );

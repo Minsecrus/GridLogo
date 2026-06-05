@@ -11,6 +11,10 @@ export type FillKind =
 
 export type RenderMode = 'raw' | 'rounded'
 
+export type PaintMode = 'outline' | 'filled'
+
+export type ThemeMode = 'light' | 'dark'
+
 export type Fill = {
   id: string
   kind: FillKind

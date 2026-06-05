@@ -1,94 +1,88 @@
-import { PaintBucket, Square, SwatchBook } from 'lucide-react'
-import type { RenderMode } from '../types/grid'
-import { PALETTE } from '../lib/constants'
+import { Minus, Plus, Radius, Square, Waves } from 'lucide-react'
+import type { ReactNode } from 'react'
+import type { PaintMode, RenderMode } from '../types/grid'
 
 type ControlPanelProps = {
   gridSize: number
   mode: RenderMode
-  selectedColor: string
-  onColorChange: (color: string) => void
+  paintMode: PaintMode
   onGridSizeChange: (size: number) => void
   onModeChange: (mode: RenderMode) => void
+  onPaintModeChange: (mode: PaintMode) => void
+}
+
+function ToggleButton({
+  active,
+  children,
+  label,
+  onClick,
+}: {
+  active: boolean
+  children: ReactNode
+  label: string
+  onClick: () => void
+}) {
+  return (
+    <button
+      aria-label={label}
+      className={`switch-button ${active ? 'is-active' : ''}`}
+      onClick={onClick}
+      title={label}
+      type="button"
+    >
+      {children}
+    </button>
+  )
 }
 
 export function ControlPanel({
   gridSize,
   mode,
-  selectedColor,
-  onColorChange,
+  paintMode,
   onGridSizeChange,
   onModeChange,
+  onPaintModeChange,
 }: ControlPanelProps) {
   return (
-    <aside className="space-y-5 lg:border-r lg:border-neutral-300 lg:pr-5">
-      <div className="grid grid-cols-2 gap-4 lg:block lg:space-y-5">
-        <div>
-          <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-normal text-neutral-500">
-            <Square size={16} />
-            Canvas
-          </h2>
-          <label className="mt-4 block">
-            <span className="flex items-center justify-between text-sm font-medium">
-              Grid size
-              <span className="tabular-nums">
-                {gridSize} x {gridSize}
-              </span>
-            </span>
-            <input
-              className="mt-3 h-2 w-full accent-neutral-950"
-              max={16}
-              min={2}
-              onChange={(event) => onGridSizeChange(Number(event.target.value))}
-              type="range"
-              value={gridSize}
-            />
-          </label>
-        </div>
-
-        <div>
-          <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-normal text-neutral-500">
-            <PaintBucket size={16} />
-            Fill mode
-          </h2>
-          <div className="mt-3 grid grid-cols-2 gap-2 rounded-md border border-neutral-300 bg-white p-1">
-            {(['raw', 'rounded'] as const).map((option) => (
-              <button
-                key={option}
-                className={`h-9 rounded px-2 text-sm font-medium capitalize transition ${
-                  mode === option ? 'bg-neutral-950 text-white' : 'text-neutral-600 hover:bg-neutral-100'
-                }`}
-                onClick={() => onModeChange(option)}
-                type="button"
-              >
-                {option}
-              </button>
-            ))}
-          </div>
-        </div>
+    <section aria-label="Logo structure controls" className="workspace-island structure-island">
+      <div className="switch-row" role="group" aria-label="Geometry mode">
+        <ToggleButton active={mode === 'raw'} label="Raw mode" onClick={() => onModeChange('raw')}>
+          <Square size={17} />
+        </ToggleButton>
+        <ToggleButton active={mode === 'rounded'} label="Rounded mode" onClick={() => onModeChange('rounded')}>
+          <Radius size={17} />
+        </ToggleButton>
       </div>
 
-      <div>
-        <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-normal text-neutral-500">
-          <SwatchBook size={16} />
-          Palette
-        </h2>
-        <div className="mt-3 grid grid-cols-4 gap-2">
-          {PALETTE.map((color) => (
-            <button
-              key={color}
-              aria-label={`Select ${color}`}
-              className={`h-10 rounded-md border transition ${
-                selectedColor === color
-                  ? 'border-neutral-950 ring-2 ring-neutral-950 ring-offset-2'
-                  : 'border-neutral-300 hover:border-neutral-500'
-              }`}
-              onClick={() => onColorChange(color)}
-              style={{ backgroundColor: color }}
-              type="button"
-            />
-          ))}
-        </div>
+      <div className="switch-row" role="group" aria-label="Paint mode">
+        <ToggleButton active={paintMode === 'outline'} label="Outline mode" onClick={() => onPaintModeChange('outline')}>
+          <Waves size={17} />
+        </ToggleButton>
+        <ToggleButton active={paintMode === 'filled'} label="Filled mode" onClick={() => onPaintModeChange('filled')}>
+          <Square fill="currentColor" size={17} />
+        </ToggleButton>
       </div>
-    </aside>
+
+      <div className="stepper-row compact-stepper" aria-label={`Grid size ${gridSize} x ${gridSize}`}>
+        <button
+          aria-label="Decrease grid size"
+          className="icon-switch-button"
+          disabled={gridSize <= 2}
+          onClick={() => onGridSizeChange(Math.max(2, gridSize - 1))}
+          type="button"
+        >
+          <Minus size={17} />
+        </button>
+        <button
+          aria-label="Increase grid size"
+          className="icon-switch-button"
+          disabled={gridSize >= 16}
+          onClick={() => onGridSizeChange(Math.min(16, gridSize + 1))}
+          type="button"
+        >
+          <Plus size={17} />
+        </button>
+      </div>
+    </section>
   )
 }

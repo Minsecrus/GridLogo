@@ -1,11 +1,20 @@
-import type { CellMap, RenderMode } from '../types/grid'
+import type { CellMap, PaintMode, RenderMode } from '../types/grid'
 import { CANVAS_SIZE } from './constants'
 import { getFillPath, parseCellKey } from './gridGeometry'
 import { normalizeFillsForMode } from './gridState'
 import { getRoundedPathGroups } from './roundedGeometry'
 
-export function createSvgMarkup(cells: CellMap, gridSize: number, mode: RenderMode) {
+function getPathPaint(color: string, paintMode: PaintMode, strokeWidth: number) {
+  if (paintMode === 'outline') {
+    return `fill="none" stroke="${color}" stroke-width="${strokeWidth}" stroke-linejoin="round"`
+  }
+
+  return `fill="${color}"`
+}
+
+export function createSvgMarkup(cells: CellMap, gridSize: number, mode: RenderMode, paintMode: PaintMode) {
   const unit = CANVAS_SIZE / gridSize
+  const outlineWidth = Math.max(8, Math.round(unit * 0.1))
   const shapes: string[] = []
 
   if (mode === 'rounded') {
@@ -14,7 +23,7 @@ export function createSvgMarkup(cells: CellMap, gridSize: number, mode: RenderMo
     groups.forEach((group) => {
       shapes.push('<g>')
       group.paths.forEach((path) => {
-        shapes.push(`<path d="${path}" fill="${group.color}" stroke="${group.color}" stroke-width="1" stroke-linejoin="round" />`)
+        shapes.push(`<path d="${path}" ${getPathPaint(group.color, paintMode, outlineWidth)} />`)
       })
       shapes.push('</g>')
     })
@@ -34,7 +43,7 @@ export function createSvgMarkup(cells: CellMap, gridSize: number, mode: RenderMo
     const y = row * unit
 
     visibleFills.forEach((fill) => {
-      shapes.push(`<path d="${getFillPath(fill.kind, x, y, unit)}" fill="${fill.color}" />`)
+      shapes.push(`<path d="${getFillPath(fill.kind, x, y, unit)}" ${getPathPaint(fill.color, paintMode, outlineWidth)} />`)
     })
   })
 
