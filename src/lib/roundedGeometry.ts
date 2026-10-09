@@ -1,6 +1,6 @@
 import type { CellMap, FillKind, RoundedPathGroup } from '../types/grid'
 import { CANVAS_SIZE } from './constants'
-import { parseCellKey } from './gridGeometry'
+import { isCellInGrid, parseCellKey } from './gridGeometry'
 import { normalizeFillsForMode } from './gridState'
 
 type Point = {
@@ -58,19 +58,23 @@ function getMicroOffsets(kind: FillKind) {
   }
 }
 
-function buildColorCells(cells: CellMap) {
+function buildColorCells(cells: CellMap, gridSize: number) {
   const colorCells = new Map<string, Set<string>>()
 
   Object.entries(cells).forEach(([key, fills]) => {
     const visibleFills = normalizeFillsForMode(fills, 'rounded')
     const { row, column } = parseCellKey(key)
+    const inGrid = isCellInGrid(key, gridSize)
 
     visibleFills.forEach((fill) => {
       const group = colorCells.get(fill.color) ?? new Set<string>()
 
-      getMicroOffsets(fill.kind).forEach(([xOffset, yOffset]) => {
-        group.add(`${column * 2 + xOffset}:${row * 2 + yOffset}`)
-      })
+      // Cells outside the grid still register their color so stacking order survives a resize.
+      if (inGrid) {
+        getMicroOffsets(fill.kind).forEach(([xOffset, yOffset]) => {
+          group.add(`${column * 2 + xOffset}:${row * 2 + yOffset}`)
+        })
+      }
       colorCells.set(fill.color, group)
     })
   })
@@ -228,10 +232,12 @@ function roundedLoopPath(loop: Point[], microSize: number) {
 
 export function getRoundedPathGroups(cells: CellMap, gridSize: number): RoundedPathGroup[] {
   const microSize = CANVAS_SIZE / gridSize / 2
-  const colorCells = buildColorCells(cells)
+  const colorCells = buildColorCells(cells, gridSize)
 
-  return Array.from(colorCells.entries()).map(([color, microCells]) => ({
-    color,
-    paths: traceLoops(buildEdges(microCells)).map((loop) => roundedLoopPath(loop, microSize)),
-  }))
+  return Array.from(colorCells.entries())
+    .filter(([, microCells]) => microCells.size > 0)
+    .map(([color, microCells]) => ({
+      color,
+      paths: traceLoops(buildEdges(microCells)).map((loop) => roundedLoopPath(loop, microSize)),
+    }))
 }

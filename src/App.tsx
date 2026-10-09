@@ -14,7 +14,7 @@ import { LogoCanvas } from "./components/LogoCanvas";
 import { DEFAULT_GRID_SIZE, PALETTE } from "./lib/constants";
 import { createSvgMarkup, exportPng, exportSvg } from "./lib/exportLogo";
 import { detectFillKind, getCellFromPoint } from "./lib/gridGeometry";
-import { clearCell, clearGrid, upsertFill } from "./lib/gridState";
+import { cellsInGrid, clearCell, clearGrid, upsertFill } from "./lib/gridState";
 import type { CellMap, Fill, FillKind, PaintMode, PointerStart, RenderMode, ThemeMode } from "./types/grid";
 
 const STORAGE_KEY = "gridlogo-state";
@@ -108,7 +108,7 @@ function App() {
   const [theme, setTheme] = useState<ThemeMode>(storedGridState.theme ?? "light");
   const [cells, setCells] = useState<CellMap>(storedGridState.cells);
   const pointerStart = useRef<PointerStart | null>(null);
-  const usedCellCount = useMemo(() => Object.keys(cells).length, [cells]);
+  const usedCellCount = useMemo(() => Object.keys(cellsInGrid(cells, gridSize)).length, [cells, gridSize]);
   const svgMarkup = useMemo(
     () => createSvgMarkup(cells, gridSize, mode, paintMode),
     [cells, gridSize, mode, paintMode],

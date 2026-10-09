@@ -1,6 +1,6 @@
 import type { CellMap, PaintMode, RenderMode } from '../types/grid'
 import { CANVAS_SIZE } from './constants'
-import { getFillPath, parseCellKey } from './gridGeometry'
+import { getFillPath, isCellInGrid, parseCellKey } from './gridGeometry'
 import { normalizeFillsForMode } from './gridState'
 import { getRoundedPathGroups } from './roundedGeometry'
 
@@ -36,16 +36,18 @@ export function createSvgMarkup(cells: CellMap, gridSize: number, mode: RenderMo
     ].join('')
   }
 
-  Object.entries(cells).forEach(([key, fills]) => {
-    const visibleFills = normalizeFillsForMode(fills, 'raw')
-    const { row, column } = parseCellKey(key)
-    const x = column * unit
-    const y = row * unit
+  Object.entries(cells)
+    .filter(([key]) => isCellInGrid(key, gridSize))
+    .forEach(([key, fills]) => {
+      const visibleFills = normalizeFillsForMode(fills, 'raw')
+      const { row, column } = parseCellKey(key)
+      const x = column * unit
+      const y = row * unit
 
-    visibleFills.forEach((fill) => {
-      shapes.push(`<path d="${getFillPath(fill.kind, x, y, unit)}" ${getPathPaint(fill.color, paintMode, outlineWidth)} />`)
+      visibleFills.forEach((fill) => {
+        shapes.push(`<path d="${getFillPath(fill.kind, x, y, unit)}" ${getPathPaint(fill.color, paintMode, outlineWidth)} />`)
+      })
     })
-  })
 
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${CANVAS_SIZE} ${CANVAS_SIZE}" width="${CANVAS_SIZE}" height="${CANVAS_SIZE}">`,

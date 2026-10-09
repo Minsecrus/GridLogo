@@ -1,7 +1,7 @@
 import type { MouseEvent, PointerEvent } from 'react'
 import type { CellMap, PaintMode, RenderMode } from '../types/grid'
 import { CANVAS_SIZE } from '../lib/constants'
-import { getFillPath, parseCellKey } from '../lib/gridGeometry'
+import { getFillPath, isCellInGrid, parseCellKey } from '../lib/gridGeometry'
 import { getRoundedPathGroups } from '../lib/roundedGeometry'
 
 type LogoCanvasProps = {
@@ -34,15 +34,17 @@ function renderRawFills(cells: CellMap, gridSize: number, paintMode: PaintMode) 
   const unit = CANVAS_SIZE / gridSize
   const strokeWidth = Math.max(8, unit * 0.1)
 
-  return Object.entries(cells).flatMap(([key, fills]) => {
-    const { row, column } = parseCellKey(key)
-    const x = column * unit
-    const y = row * unit
+  return Object.entries(cells)
+    .filter(([key]) => isCellInGrid(key, gridSize))
+    .flatMap(([key, fills]) => {
+      const { row, column } = parseCellKey(key)
+      const x = column * unit
+      const y = row * unit
 
-    return fills.map((fill) => (
-      <path key={fill.id} d={getFillPath(fill.kind, x, y, unit)} {...getPaintProps(fill.color, paintMode, strokeWidth)} />
-    ))
-  })
+      return fills.map((fill) => (
+        <path key={fill.id} d={getFillPath(fill.kind, x, y, unit)} {...getPaintProps(fill.color, paintMode, strokeWidth)} />
+      ))
+    })
 }
 
 function renderRoundedFills(cells: CellMap, gridSize: number, paintMode: PaintMode) {

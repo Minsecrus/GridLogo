@@ -10,6 +10,19 @@ export function parseCellKey(key: string) {
   return { row, column }
 }
 
+export function isCellInGrid(key: string, gridSize: number) {
+  const { row, column } = parseCellKey(key)
+
+  return (
+    Number.isInteger(row) &&
+    Number.isInteger(column) &&
+    row >= 0 &&
+    column >= 0 &&
+    row < gridSize &&
+    column < gridSize
+  )
+}
+
 export function detectFillKind(start: PointerStart, x: number, y: number, mode: RenderMode): FillKind {
   const dx = x - start.x
   const dy = y - start.y
